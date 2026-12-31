@@ -41,3 +41,7 @@ zzl-cloud
 ```
 
 各服务启动方式、环境变量与部署说明见 [CLAUDE.md](CLAUDE.md) 与 `.env.example`。
+
+## 开源协议
+
+本项目基于 [MIT License](LICENSE) 开源。
