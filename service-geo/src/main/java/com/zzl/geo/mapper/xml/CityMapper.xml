@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zzl.geo.mapper.CityMapper">
+
+    <insert id="batchInsert">
+        INSERT INTO ${table}
+            (id, country_id, country_code, country_name, state_id, state_code, state_name, name,
+             latitude, longitude, timezone, create_time, update_time)
+        VALUES
+        <foreach collection="list" item="it" separator=",">
+            (#{it.id}, #{it.countryId}, #{it.countryCode}, #{it.countryName}, #{it.stateId}, #{it.stateCode},
+             #{it.stateName}, #{it.name}, #{it.latitude}, #{it.longitude}, #{it.timezone}, NOW(), NOW())
+        </foreach>
+    </insert>
+
+</mapper>

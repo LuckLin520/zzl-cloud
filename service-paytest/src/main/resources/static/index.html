@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PayPal 沙箱下单测试（弹窗支付）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f4f5f7;
+    --panel: #ffffff;
+    --border: #e4e7ec;
+    --text: #1f2933;
+    --muted: #6b7280;
+    --primary: #0070ba;
+    --primary-dark: #005e9c;
+    --danger: #dc2626;
+    --ok: #15803d;
+  }
+  body {
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    padding: 32px 16px 64px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  .head { margin-bottom: 20px; }
+  .head h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+  .head p { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .head a { color: var(--primary); text-decoration: none; font-size: 13px; }
+  .badge {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px;
+    background: #fef3c7; color: #92400e; margin-left: 8px; vertical-align: middle;
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 20px; margin-bottom: 16px;
+  }
+  .card > h2 {
+    font-size: 14px; font-weight: 600; margin-bottom: 14px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .hint { font-size: 12px; color: var(--muted); font-weight: 400; }
+  .row { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 10px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field.grow { flex: 1; }
+  .field.w-qty { width: 84px; flex: none; }
+  .field.w-price { width: 116px; flex: none; }
+  label { font-size: 12px; color: var(--muted); }
+  input, select, textarea {
+    font-family: inherit; font-size: 14px; color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; background: #fff; width: 100%;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(0,112,186,.12);
+  }
+  textarea { resize: vertical; min-height: 64px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  button {
+    font-family: inherit; font-size: 14px; cursor: pointer;
+    border-radius: 8px; border: 1px solid var(--border);
+    background: #fff; color: var(--text); padding: 8px 14px;
+    transition: background .15s, border-color .15s, transform .05s;
+  }
+  button:hover { background: #f9fafb; }
+  button:active { transform: translateY(1px); }
+  button.link {
+    border: none; background: none; color: var(--danger);
+    padding: 8px 4px; font-size: 13px;
+  }
+  button.ghost { font-size: 13px; padding: 6px 12px; }
+  .del { flex: none; }
+  .total-line {
+    display: flex; justify-content: space-between; font-size: 13px;
+    padding: 4px 0; color: var(--muted);
+  }
+  .total-line b { color: var(--text); font-weight: 500; }
+  .total-line.grand {
+    border-top: 1px dashed var(--border); margin-top: 8px; padding-top: 12px;
+    font-size: 15px; color: var(--text); font-weight: 600;
+  }
+  .total-line.grand b { font-size: 20px; font-weight: 600; color: var(--primary); }
+  .alert {
+    display: none; border-radius: 10px; padding: 11px 14px; font-size: 13px;
+    margin-bottom: 14px; border: 1px solid;
+  }
+  .alert.show { display: block; }
+  .alert.err { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+  .alert.info { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+  .note {
+    font-size: 12px; color: var(--muted); background: #f9fafb;
+    border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+  }
+  .note code { font-family: ui-monospace, Consolas, monospace; color: #374151; }
+
+  /* ---- 支付区 ---- */
+  .pay-zone { border-top: 1px dashed var(--border); margin-top: 16px; padding-top: 16px; }
+  .pay-zone .pay-title { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  #paypalBtn { min-height: 46px; }
+  .pay-loading { font-size: 13px; color: var(--muted); padding: 12px; text-align: center;
+    background: #f9fafb; border: 1px dashed var(--border); border-radius: 10px; }
+
+  /* ---- 支付成功弹窗 ---- */
+  .modal-mask {
+    position: fixed; inset: 0; z-index: 1000;
+    display: none; align-items: center; justify-content: center;
+    padding: 24px 16px;
+    background: rgba(17, 24, 39, .48);
+    -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+  }
+  .modal-mask.show { display: flex; animation: maskIn .2s ease-out; }
+  @keyframes maskIn { from { opacity: 0; } to { opacity: 1; } }
+  .modal {
+    position: relative; width: 100%; max-width: 560px;
+    max-height: calc(100vh - 48px); overflow-y: auto;
+    background: var(--panel); border-radius: 16px; padding: 24px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, .22);
+    animation: modalIn .26s cubic-bezier(.2, .9, .3, 1);
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: translateY(14px) scale(.98); }
+    to { opacity: 1; transform: none; }
+  }
+  .modal-close {
+    position: absolute; top: 14px; right: 14px; width: 30px; height: 30px;
+    padding: 0; line-height: 1; border: none; background: none;
+    color: var(--muted); font-size: 20px; border-radius: 8px;
+  }
+  .modal-close:hover { background: #f3f4f6; color: var(--text); }
+  .success-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+  .tick {
+    width: 40px; height: 40px; flex: none; border-radius: 50%;
+    background: #dcfce7; color: var(--ok); font-size: 22px;
+    display: flex; align-items: center; justify-content: center; font-weight: 700;
+  }
+  .success-head h3 { font-size: 17px; font-weight: 600; }
+  .success-head p { font-size: 12px; color: var(--muted); }
+  .kv { display: grid; grid-template-columns: 132px 1fr; gap: 6px 12px; font-size: 13px; margin-top: 14px; }
+  .kv dt { color: var(--muted); }
+  .kv dd { color: var(--text); word-break: break-all; }
+  .kv dd.mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  .kv dd.money { color: var(--primary); font-weight: 600; font-size: 15px; }
+  .success-actions { display: flex; gap: 10px; margin-top: 18px; }
+  .success-actions button { flex: 1; padding: 10px; }
+  .success-actions button.primary {
+    background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 500;
+  }
+  .success-actions button.primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
+
+  @media (max-width: 560px) {
+    .row { flex-wrap: wrap; }
+    .field.w-qty, .field.w-price { width: calc(50% - 5px); }
+    .grid2 { grid-template-columns: 1fr; }
+    .kv { grid-template-columns: 1fr; gap: 2px 0; }
+    .kv dt { margin-top: 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="head">
+    <h1>PayPal 沙箱下单测试 <span class="badge">SANDBOX</span></h1>
+    <p>填好订单信息后点页面内的 PayPal 按钮，收银台以<b>弹窗</b>形式盖在本页之上，批准后弹窗自动关闭、原地显示支付成功。</p>
+    <p><a href="/subscribe.html">订阅测试</a> &nbsp;·&nbsp; <a href="/paytest/list.html">查看订单列表</a></p>
+  </div>
+
+  <div class="alert err" id="alert"></div>
+
+  <form id="orderForm" autocomplete="off">
+
+    <div class="card">
+      <h2>商品明细 <button type="button" class="ghost" id="addItem">+ 添加商品</button></h2>
+      <div id="items"></div>
+      <p class="hint" style="margin-top:8px">商品小计会自动汇总，PayPal 会校验「商品小计 − 优惠 = 应付总额」。</p>
+    </div>
+
+    <div class="card">
+      <h2>费用</h2>
+      <div class="grid2">
+        <div class="field">
+          <label>币种</label>
+          <select id="currency">
+            <option value="USD">USD — 美元</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>优惠金额（USD）</label>
+          <input type="number" id="discountFee" value="0.00" min="0" step="0.01">
+        </div>
+      </div>
+      <div class="field" style="margin-top:12px">
+        <label>订单备注（可选，会传给 PayPal 作为订单描述）</label>
+        <textarea id="remark" maxlength="255" placeholder="用于测试的下单备注"></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>应付总额 <span class="hint" id="envHint"></span></h2>
+      <div class="total-line"><span>商品小计</span><b id="sumItem">$0.00</b></div>
+      <div class="total-line"><span>优惠</span><b id="sumDisc">-$0.00</b></div>
+      <div class="total-line grand"><span>应付总额</span><b id="sumTotal">$0.00</b></div>
+
+      <div class="pay-zone">
+        <div class="pay-title" id="payTitle">支付方式（点击按钮打开 PayPal 弹窗）</div>
+        <div id="paypalBtn"></div>
+        <div class="pay-loading" id="payLoading">正在加载 PayPal 支付按钮…</div>
+      </div>
+    </div>
+
+  </form>
+
+  <div class="modal-mask" id="successMask">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="sucTitle">
+      <button type="button" class="modal-close" id="sucClose" title="关闭" aria-label="关闭">×</button>
+      <div class="success-head">
+        <div class="tick">✓</div>
+        <div>
+          <h3 id="sucTitle">支付成功</h3>
+          <p id="sucSub">款项已从买家账户扣除，交易完成。</p>
+        </div>
+      </div>
+      <dl class="kv" id="sucKv"></dl>
+      <div class="success-actions">
+        <button type="button" class="primary" id="againBtn">再下一单</button>
+        <button type="button" id="listBtn">查看订单列表</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>接口链路：</b>
+    <code>POST /paytest/order/sdk-config</code> 取 clientId →
+    动态加载 <code>paypal.com/sdk/js</code> →
+    点击按钮时 <code>onCreateOrder</code> 调 <code>POST /paytest/order/create</code> 建单 →
+    PayPal 弹窗内批准 →
+    <code>onApprove</code> 调 <code>POST /paytest/order/capture</code> 扣款 → 弹出支付成功弹窗。
+    <br>沙箱买家账号在 <code>developer.paypal.com</code> → Testing Tools → Sandbox Accounts 里查看。
+  </div>
+
+</div>
+
+<script>
+var money = "$";
+var sdkConfig = null;
+var lastOrder = null;
+var buttonsInstance = null;
+
+function fmtMoney(n) {
+  var v = Number(n);
+  if (isNaN(v)) { v = 0; }
+  return money + v.toFixed(2);
+}
+
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function num(el) {
+  var v = Number(el.value);
+  return isNaN(v) ? 0 : v;
+}
+
+function showAlert(msg, kind) {
+  var el = document.getElementById("alert");
+  el.textContent = msg;
+  el.className = "alert " + (kind || "err") + " show";
+}
+
+function hideAlert() {
+  document.getElementById("alert").className = "alert err";
+}
+
+function postJson(path, body) {
+  return fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  }).then(function (res) { return res.json(); })
+    .then(function (json) {
+      if (!json.success) { throw new Error(json.msg || "请求失败"); }
+      return json.data;
+    });
+}
+
+/* ----------------------------- 商品行 ----------------------------- */
+
+var itemSeq = 0;
+
+function addItemRow(item) {
+  itemSeq += 1;
+  var data = item || {};
+  var row = document.createElement("div");
+  row.className = "row";
+  row.innerHTML =
+    '<div class="field grow"><label>商品名称</label>' +
+      '<input type="text" class="i-name" maxlength="127" placeholder="无线蓝牙耳机" value="' + esc(data.name || "") + '"></div>' +
+    '<div class="field w-qty"><label>数量</label>' +
+      '<input type="number" class="i-qty" min="1" max="999" step="1" value="' + (data.quantity || 1) + '"></div>' +
+    '<div class="field w-price"><label>单价</label>' +
+      '<input type="number" class="i-price" min="0.01" step="0.01" value="' + (data.unitAmount != null ? Number(data.unitAmount).toFixed(2) : "0.00") + '"></div>' +
+    '<button type="button" class="link del" title="删除该行">删除</button>';
+  document.getElementById("items").appendChild(row);
+  row.querySelector(".del").addEventListener("click", function () {
+    if (document.querySelectorAll("#items .row").length <= 1) {
+      showAlert("至少保留一行商品");
+      return;
+    }
+    row.remove();
+    recalc();
+  });
+  row.querySelectorAll("input").forEach(function (el) {
+    el.addEventListener("input", recalc);
+  });
+}
+
+function recalc() {
+  var itemTotal = 0;
+  document.querySelectorAll("#items .row").forEach(function (row) {
+    itemTotal += num(row.querySelector(".i-qty")) * num(row.querySelector(".i-price"));
+  });
+  var disc = num(document.getElementById("discountFee"));
+  document.getElementById("sumItem").textContent = fmtMoney(itemTotal);
+  document.getElementById("sumDisc").textContent = "-" + fmtMoney(disc);
+  document.getElementById("sumTotal").textContent = fmtMoney(itemTotal - disc);
+}
+
+function collect() {
+  var items = [];
+  var rows = document.querySelectorAll("#items .row");
+  for (var i = 0; i < rows.length; i++) {
+    var row = rows[i];
+    var name = row.querySelector(".i-name").value.trim();
+    var qty = num(row.querySelector(".i-qty"));
+    var price = num(row.querySelector(".i-price"));
+    if (!name) { throw new Error("第 " + (i + 1) + " 行商品名称不能为空"); }
+    if (qty < 1) { throw new Error("第 " + (i + 1) + " 行数量至少为 1"); }
+    if (price <= 0) { throw new Error("第 " + (i + 1) + " 行单价必须大于 0"); }
+    items.push({ name: name, quantity: qty, unitAmount: price });
+  }
+  return {
+    items: items,
+    currency: document.getElementById("currency").value,
+    discountFee: num(document.getElementById("discountFee")),
+    remark: document.getElementById("remark").value.trim() || null
+  };
+}
+
+/* ----------------------------- 成功面板 ----------------------------- */
+
+function renderSuccess(d) {
+  var kv = [
+    ["本地订单号", d.orderNo, "mono"],
+    ["PayPal 订单 ID", d.paypalOrderId, "mono"],
+    ["交易流水号", d.transactionId || "-", "mono"],
+    ["订单状态", (d.statusDesc || d.status) + " (" + d.status + ")", ""],
+    ["实付金额", fmtMoney(d.grossAmount), "money"],
+    ["币种", d.currency, ""],
+    ["付款人邮箱", d.payerEmail || "-", ""],
+    ["PayerID", d.payerId || "-", "mono"],
+    ["PayPal 手续费", d.feeAmount != null ? fmtMoney(d.feeAmount) : "-", ""],
+    ["净入账", d.netAmount != null ? fmtMoney(d.netAmount) : "-", ""],
+    ["支付时间", d.payTime || "-", ""]
+  ];
+  var html = "";
+  for (var i = 0; i < kv.length; i++) {
+    html += "<dt>" + esc(kv[i][0]) + "</dt><dd class='" + kv[i][2] + "'>" + esc(kv[i][1]) + "</dd>";
+  }
+  document.getElementById("sucKv").innerHTML = html;
+  document.getElementById("sucSub").textContent =
+    "款项已从买家账户扣除，本地订单已更新为 " + (d.statusDesc || d.status) + "。";
+  openSuccess();
+}
+
+function openSuccess() {
+  document.getElementById("successMask").classList.add("show");
+  document.body.style.overflow = "hidden";
+  document.getElementById("sucClose").focus();
+}
+
+function closeSuccess() {
+  document.getElementById("successMask").classList.remove("show");
+  document.body.style.overflow = "";
+}
+
+/* ----------------------------- PayPal 按钮 ----------------------------- */
+
+function loadScript(src) {
+  return new Promise(function (resolve, reject) {
+    var s = document.createElement("script");
+    s.src = src;
+    s.async = true;
+    s.onload = resolve;
+    s.onerror = function () {
+      reject(new Error("PayPal JS SDK 加载失败，请检查网络是否能访问 paypal.com"));
+    };
+    document.head.appendChild(s);
+  });
+}
+
+function renderButtons() {
+  if (typeof paypal === "undefined") {
+    showAlert("PayPal JS SDK 未就绪，无法渲染支付按钮");
+    return;
+  }
+  if (buttonsInstance) {
+    try { buttonsInstance.close(); } catch (e) { /* 旧实例可能已销毁，忽略 */ }
+  }
+  buttonsInstance = paypal.Buttons({
+    // tagline: false 关掉 PayPal 默认在按钮下方显示的小字标语
+    style: { layout: "vertical", shape: "rect", color: "gold", label: "paypal", height: 44, tagline: false },
+    // 点击按钮时才真正建单，避免用户改了金额后订单对不上
+    createOrder: function () {
+      hideAlert();
+      var body;
+      try {
+        body = collect();
+      } catch (err) {
+        showAlert(err.message + "（请修正后重新点击支付按钮）");
+        return Promise.reject(err);
+      }
+      document.getElementById("payTitle").textContent = "正在向服务端创建订单…";
+      return postJson("/paytest/order/create", body).then(function (data) {
+        lastOrder = data;
+        try {
+          localStorage.setItem("paytest.orderNo", data.orderNo);
+          localStorage.setItem("paytest.paypalOrderId", data.paypalOrderId);
+        } catch (e) { /* 隐私模式下忽略 */ }
+        document.getElementById("payTitle").textContent =
+          "订单 " + data.orderNo + " 已创建，等待你在弹窗中批准";
+        return data.paypalOrderId;
+      }).catch(function (err) {
+        showAlert(err.message || "创建订单失败");
+        document.getElementById("payTitle").textContent = "支付方式（点击按钮打开 PayPal 弹窗）";
+        throw err;
+      });
+    },
+    // 弹窗内批准后回到本页触发，服务端捕获才是真正扣款
+    onApprove: function (data) {
+      document.getElementById("payTitle").textContent = "已批准，正在捕获付款…";
+      return postJson("/paytest/order/capture", {
+        paypalOrderId: data.orderID,
+        payerId: data.payerID
+      }).then(function (detail) {
+        document.getElementById("payTitle").textContent = "支付方式（点击按钮打开 PayPal 弹窗）";
+        renderSuccess(detail);
+      }).catch(function (err) {
+        showAlert("捕获付款失败：" + (err.message || err));
+        document.getElementById("payTitle").textContent = "支付方式（点击按钮打开 PayPal 弹窗）";
+      });
+    },
+    onCancel: function () {
+      hideAlert();
+      showAlert("你关闭了 PayPal 弹窗，未完成付款。订单 "
+        + (lastOrder ? lastOrder.orderNo : "") + " 仍处于待支付状态，订单列表可查。", "info");
+      document.getElementById("payTitle").textContent = "支付方式（点击按钮打开 PayPal 弹窗）";
+    },
+    onError: function (err) {
+      showAlert("PayPal 报错：" + (err && err.message ? err.message : err));
+      document.getElementById("payTitle").textContent = "支付方式（点击按钮打开 PayPal 弹窗）";
+    }
+  });
+  buttonsInstance.render("#paypalBtn").then(function () {
+    document.getElementById("payLoading").style.display = "none";
+  }).catch(function (err) {
+    showAlert("支付按钮渲染失败：" + (err && err.message ? err.message : err));
+  });
+}
+
+/* ----------------------------- 初始化 ----------------------------- */
+
+function initForm() {
+  document.getElementById("items").innerHTML = "";
+  addItemRow({ name: "无线蓝牙耳机", quantity: 2, unitAmount: 19.99 });
+  addItemRow({ name: "手机支架", quantity: 1, unitAmount: 5.00 });
+  document.getElementById("discountFee").value = "0.00";
+  document.getElementById("remark").value = "PayPal 沙箱弹窗支付测试";
+  recalc();
+}
+
+document.getElementById("addItem").addEventListener("click", function () {
+  addItemRow({});
+  recalc();
+});
+document.getElementById("discountFee").addEventListener("input", recalc);
+
+// 表单是 <form>，回车会触发提交跳转，这里拦掉
+document.getElementById("orderForm").addEventListener("submit", function (e) {
+  e.preventDefault();
+});
+
+document.getElementById("againBtn").addEventListener("click", function () {
+  closeSuccess();
+  hideAlert();
+  initForm();
+});
+
+document.getElementById("sucClose").addEventListener("click", closeSuccess);
+
+document.getElementById("successMask").addEventListener("click", function (e) {
+  if (e.target.id === "successMask") { closeSuccess(); }
+});
+
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape" && document.getElementById("successMask").classList.contains("show")) {
+    closeSuccess();
+  }
+});
+
+document.getElementById("listBtn").addEventListener("click", function () {
+  window.location.href = "/paytest/list.html";
+});
+
+initForm();
+recalc();
+
+postJson("/paytest/order/sdk-config", {})
+  .then(function (cfg) {
+    sdkConfig = cfg;
+    if (cfg.currency) { money = "$"; }
+    document.getElementById("envHint").textContent =
+      cfg.brandName + " · " + (cfg.environment || "sandbox").toUpperCase();
+    return loadScript(cfg.sdkUrl);
+  })
+  .then(function () {
+    renderButtons();
+  })
+  .catch(function (err) {
+    document.getElementById("payLoading").style.display = "none";
+    showAlert("初始化失败：" + (err.message || err)
+      + "（若 SDK 加载失败，请确认页面是通过 http://localhost:8083/ 或 HTTPS 访问）");
+  });
+</script>
+</body>
+</html>

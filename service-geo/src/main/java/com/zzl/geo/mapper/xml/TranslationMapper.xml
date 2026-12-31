@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zzl.geo.mapper.TranslationMapper">
+
+    <insert id="batchInsertStage">
+        INSERT INTO geo_translation_stage (place_id, place_type, language, translation)
+        VALUES
+        <foreach collection="list" item="it" separator=",">
+            (#{it.placeId}, #{it.placeType}, #{it.language}, #{it.translation})
+        </foreach>
+    </insert>
+
+</mapper>

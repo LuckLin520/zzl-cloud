@@ -1,0 +1,125 @@
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${DB_HOST:mysql}:${DB_PORT:3306}/${GEO_DB_NAME:geo}?createDatabaseIfNotExist=true&rewriteBatchedStatements=true&serverTimezone=Asia/Shanghai
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+    hikari:
+      minimum-idle: 3
+      maximum-pool-size: 5
+      idle-timeout: 60000
+      max-lifetime: 21600000  #6小时回收连接（避免频繁重建）
+      connection-timeout: 30000
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      password: ${REDIS_PASSWORD:}
+      port: ${REDIS_PORT:6379}
+      database: 4
+      timeout: 20s
+      lettuce:
+        pool:
+          enabled: true
+          max-active: 20
+          max-idle: 5
+          min-idle: 2
+          max-wait: 5s    # 获取连接最大等待时间
+          time-between-eviction-runs: 30s # 空闲连接检测周期
+
+  mail:
+    # 与 service-sooboo 共用同一发信邮箱（QQ SMTP，授权码在邮箱设置 → 账号 → SMTP 服务里获取）
+    host: ${MAIL_HOST:smtp.qq.com}
+    port: ${MAIL_PORT:465}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    default-encoding: UTF-8
+    properties:
+      mail:
+        smtp:
+          auth: true
+          # 465 为纯 SSL 端口：开启 ssl、关闭 starttls，二者不可同时启用
+          ssl:
+            enable: true
+            trust: smtp.qq.com
+          socketFactory:
+            port: 465
+            class: javax.net.ssl.SSLSocketFactory
+          starttls:
+            enable: false
+  # 发件人地址，必须与 username 一致，否则 QQ 会拒绝 MAIL FROM（503）
+  mail-sender: ${MAIL_SENDER:}
+
+mybatis-plus:
+  mapper-locations: classpath:com/zzl/${spring.application.name}/mapper/xml/*.xml
+  type-aliases-package: com.zzl.${spring.application.name}.model.entity
+  configuration:
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+
+logging:
+  level:
+    root: INFO
+    com.zzl: INFO
+  pattern:
+    console: "%clr(%d{yyyy-MM-dd HH:mm:ss.SSS}){faint} %highlight(%-5level) %clr([%thread]){cyan} %clr(%logger{36}){magenta} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"
+  file:
+    name: logs/${spring.application.name}.log
+    logback:
+      rollingpolicy:
+        max-file-size: 10MB        # 单个文件达到此大小即滚动
+        max-history: 30            # 保留最近 30 天的历史日志
+        total-size-cap: 1GB        # 所有归档日志的总大小上限
+        clean-history-on-start: false
+        file-name-pattern: ${LOG_FILE}.%d{yyyy-MM-dd}.%i.gz  # 归档文件命名格式
+
+# 说明：knife4j.enable=false / springdoc.swagger-ui.enabled=false 在 knife4j-next fork 下拦不住任何
+# UI 端点（doc.html、/swagger-ui/**、/webjars/** 实测照样 200），对防暴露无效，已删除；
+# 文档收敛由下面两处完成：default 分组关闭（swagger-config 不泄露组清单）+ geo.docs 守卫 404 全部文档端点
+
+# 关闭 common-app 的全量 default 分组（prod 只留 open 公开组）
+zzl:
+  openapi:
+    default-group:
+      enabled: false
+
+sa-token:
+  # 开放平台用户认证（会话存 redis，common-base 已带 sa-token-redis-template）；配置与 sooboo 对齐
+  token-name: Authorization
+  token-prefix: Bearer
+  timeout: 604800       # 7 天
+  active-timeout: -1
+  is-concurrent: true
+  # 最大登录数 1 + 不共用 token：新登录挤掉旧登录（单设备在线）
+  max-login-count: 1
+  is-share: false
+  token-style: simple-uuid
+  is-log: true
+  # 门户前端跨域走 header 携带 token，不写 cookie
+  is-read-cookie: false
+
+geo:
+  portal:
+    # 门户前端来源（生产改为实际域名）
+    cors-origins:
+      - http://localhost:3000
+    # 引导管理员初始密码（仅当系统中不存在 ADMIN 时用于创建 admin 账号，创建后请登录后尽快修改）
+    admin-init-password: ${GEO_ADMIN_INIT_PASSWORD:}
+  docs:
+    # 守卫（ProdDocsGuardConfig）：SWAGGER_URI 内只放行 open 组与 swagger-config，其余文档端点一律 404
+    hide-full: true
+  data:
+    # 容器内挂载的 named volume（docker-compose.yml: geo-data:/app/data）
+    dir: /app/data
+  update:
+    # 数据源自动更新总开关（关闭后仅使用本地已有数据启动）
+    enabled: true
+    # GitHub 下载镜像前缀（如 https://ghproxy.net/），空则直连 github.com；仅作用于文件下载，API 查询始终直连
+    mirror: ""
+    geo-lite:
+      city: true
+      asn: true
+      # 上游（P3TERX/GeoLite.mmdb）每日 ~14:20（北京时间）发布，错峰在其后检查，当天即可拿到新版本
+      cron: "0 30 15 * * ?"
+    csc:
+      # 上游（dr5hn）每日 ~00:30（北京时间）发布，错峰在其后检查
+      cron: "0 40 0 * * ?"

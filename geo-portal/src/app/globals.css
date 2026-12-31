@@ -1,0 +1,94 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: #fafdfb;
+  --foreground: #0f1f18;
+  --card: #ffffff;
+  --card-foreground: #0f1f18;
+  --popover: #ffffff;
+  --popover-foreground: #0f1f18;
+  --primary: #0d9488;
+  --primary-foreground: #f0fdfa;
+  --secondary: #eef5f2;
+  --secondary-foreground: #134e4a;
+  --muted: #f1f5f4;
+  --muted-foreground: #64748b;
+  --accent: #e7f6f2;
+  --accent-foreground: #0f766e;
+  --destructive: #dc2626;
+  --destructive-foreground: #fef2f2;
+  --border: #e2ebe8;
+  --input: #d8e4e0;
+  --ring: #14b8a6;
+  --radius: 0.75rem;
+}
+
+.dark {
+  --background: #0a1512;
+  --foreground: #e6f2ee;
+  --card: #0f1d19;
+  --card-foreground: #e6f2ee;
+  --popover: #0f1d19;
+  --popover-foreground: #e6f2ee;
+  --primary: #2dd4bf;
+  --primary-foreground: #042f2e;
+  --secondary: #16302a;
+  --secondary-foreground: #99f6e4;
+  --muted: #142824;
+  --muted-foreground: #8aa39b;
+  --accent: #14332c;
+  --accent-foreground: #5eead4;
+  --destructive: #ef4444;
+  --destructive-foreground: #fef2f2;
+  --border: #1d3530;
+  --input: #27443d;
+  --ring: #2dd4bf;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+}
+
+/* 独特风格：点阵地图感背景 */
+.dot-grid {
+  background-image: radial-gradient(currentColor 1px, transparent 1px);
+  background-size: 22px 22px;
+}

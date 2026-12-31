@@ -1,0 +1,110 @@
+services:
+  service-sooboo:
+    image: zzl-sooboo:latest
+    container_name: zzl-sooboo
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        JAR: zzl-sooboo/service-sooboo-server.jar
+    env_file:
+      - .env
+    environment:
+      TZ: Asia/Shanghai
+      JAVA_TOOL_OPTIONS: "-Dspring.profiles.active=prod -Duser.timezone=Asia/Shanghai"
+    networks:
+      - zzl-net
+  # ---------------- service-gateway 网关  ----------------
+  service-gateway:
+    image: zzl-gateway:latest
+    container_name: zzl-gateway
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        JAR: zzl-gateway/service-gateway.jar
+    env_file:
+      - .env
+    environment:
+      TZ: Asia/Shanghai
+      JAVA_TOOL_OPTIONS: "-Dspring.profiles.active=prod -Duser.timezone=Asia/Shanghai"
+    networks:
+      - zzl-net
+  # ---------------- service-geo IP归属地/行政区划 开放API ----------------
+  service-geo:
+    image: zzl-geo:latest
+    container_name: zzl-geo
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        JAR: zzl-geo/service-geo.jar
+    env_file:
+      - .env
+    environment:
+      TZ: Asia/Shanghai
+      # MaxRAMPercentage：数据导入/加载需要额外堆余量
+      JAVA_TOOL_OPTIONS: "-Dspring.profiles.active=prod -Duser.timezone=Asia/Shanghai -XX:MaxRAMPercentage=70.0"
+    volumes:
+      # 数据文件持久化（mmdb 库文件），容器重建后数据仍在，应用启动自动检查更新
+      - geo-data:/app/data
+    networks:
+      - zzl-net
+  # ---------------- nginx 反向代理入口 (80) ----------------
+  nginx:
+    image: nginx:stable-alpine3.24
+    container_name: nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - /app/nginx/conf.d:/etc/nginx/conf.d:ro
+      - /app/nginx/web:/etc/nginx/web:ro
+      - /app/nginx/certs:/etc/nginx/certs:ro
+      - /etc/localtime:/etc/localtime:ro
+    networks:
+      - zzl-net
+  # ---------------- mysql 数据库 (3306) ----------------
+  mysql:
+    image: mysql:8.4.6
+    container_name: mysql
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请在 .env 中配置 MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${SOOBOO_DB_NAME:-sooboo}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - zzl-net
+  # ---------------- redis 缓存 (6379) ----------------
+  redis:
+    image: redis:8.6.6-alpine
+    container_name: redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: >
+      redis-server
+      --protected-mode no
+      --requirepass ${REDIS_PASSWORD:?请在 .env 中配置 REDIS_PASSWORD}
+      --appendonly yes
+    networks:
+      - zzl-net
+
+networks:
+  zzl-net:
+    name: zzl-net
+    driver: bridge
+
+volumes:
+  mysql-data:
+  redis-data:
+  geo-data:

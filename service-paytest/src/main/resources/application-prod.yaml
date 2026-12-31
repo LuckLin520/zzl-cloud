@@ -1,0 +1,97 @@
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # 复用 sooboo 库，测试订单落在 paytest_order 表
+    url: jdbc:mysql://${DB_HOST:mysql}:${DB_PORT:3306}/${SOOBOO_DB_NAME:sooboo}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+    hikari:
+      minimum-idle: 3
+      maximum-pool-size: 5
+      idle-timeout: 60000
+      max-lifetime: 21600000  #6小时回收连接（避免频繁重建）
+      connection-timeout: 30000
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      password: ${REDIS_PASSWORD:}
+      port: ${REDIS_PORT:6379}
+      # 与 service-sooboo 的 db2 隔离，避免两边 sa-token 数据互相干扰
+      database: 3
+      timeout: 20s
+      lettuce:
+        pool:
+          enabled: true
+          max-active: 20
+          max-idle: 5
+          min-idle: 2
+          max-wait: 5s    # 获取连接最大等待时间
+          time-between-eviction-runs: 30s # 空闲连接检测周期
+
+mybatis-plus:
+  # 实体类别名配置，服务名必须与包名尾段一致
+  type-aliases-package: com.zzl.${spring.application.name}.model.entity
+  #日志配置
+  configuration:
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+
+logging:
+  level:
+    root: INFO
+    com.zzl: INFO
+  pattern:
+    console: "%clr(%d{yyyy-MM-dd HH:mm:ss.SSS}){faint} %highlight(%-5level) %clr([%thread]){cyan} %clr(%logger{36}){magenta} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"
+  file:
+    name: logs/${spring.application.name}.log
+    logback:
+      rollingpolicy:
+        max-file-size: 10MB        # 单个文件达到此大小即滚动
+        max-history: 30            # 保留最近 30 天的历史日志
+        total-size-cap: 1GB        # 所有归档日志的总大小上限
+        clean-history-on-start: false
+        file-name-pattern: ${LOG_FILE}.%d{yyyy-MM-dd}.%i.gz  # 归档文件命名格式
+
+sa-token:
+  # token 名称（同时也是 cookie 名称）
+  token-name: Authorization
+  token-prefix: Bearer
+  # token 有效期（单位：秒） 默认30天，-1 代表永久有效
+  timeout: -1
+  # token 最低活跃频率（单位：秒），-1 代表不限制
+  active-timeout: -1
+  # 是否允许同一账号多地同时登录
+  is-concurrent: true
+  # 账号最大登录数量
+  max-login-count: 2
+  # 在多人登录同一账号时，是否共用一个 token
+  is-share: true
+  # token 风格
+  token-style: simple-uuid
+  # 是否输出操作日志
+  is-log: true
+
+knife4j:
+  # enable 是增强模式总开关：production/basic 等安全过滤属于增强能力，enable=false 时 production 不生效（实测）
+  enable: true
+  # 生产禁用文档（官方开关，ProductionSecurityFilter 对 /doc.html、/v3/api-docs、/swagger-ui、/knife4j/config 返回 403）
+  production: true
+  setting:
+    language: zh_cn
+
+paypal:
+  # 运行环境：sandbox | production
+  environment: ${PAYPAL_ENVIRONMENT:sandbox}
+  # 收银台展示的商户名
+  brand-name: PayTest 测试商城
+  # 允许的币种（逗号分隔）与单笔金额上限
+  allowed-currencies: USD
+  max-amount: 9999.99
+  client-id: ${PAYPAL_CLIENT_ID:}
+  # 生产凭证一律经环境变量注入，勿提交仓库
+  client-secret: ${PAYPAL_CLIENT_SECRET:}
+  # 订阅套餐（Subscriptions API）：Product 与 Plan 在 PayPal 侧创建，建后价格与周期不可修改
+  subscription-product-id: ${PAYPAL_SUBSCRIPTION_PRODUCT_ID:}
+  subscription-plan-id: ${PAYPAL_SUBSCRIPTION_PLAN_ID:}
+  # 按天计费的测试套餐，用于验证第二期自动扣款
+  subscription-test-plan-id: ${PAYPAL_SUBSCRIPTION_TEST_PLAN_ID:}

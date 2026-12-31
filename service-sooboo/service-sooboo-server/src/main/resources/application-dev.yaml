@@ -1,0 +1,102 @@
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/${SOOBOO_DB_NAME:sooboo}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+    hikari:
+      minimum-idle: 3
+      maximum-pool-size: 5
+      idle-timeout: 60000
+      max-lifetime: 21600000  #6小时回收连接（避免频繁重建）
+      connection-timeout: 30000
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      password: ${REDIS_PASSWORD:}
+      port: ${REDIS_PORT:6379}
+      database: 2
+      timeout: 10s
+      lettuce:
+        pool:
+          enabled: true
+          max-active: 20
+          max-idle: 5
+          min-idle: 2
+          max-wait: 5s    # 获取连接最大等待时间
+          time-between-eviction-runs: 30s # 空闲连接检测周期
+
+  mail:
+    # 以 QQ 邮箱为例；163 改 smtp.163.com（端口 465 SSL 或 25/587）
+    host: ${MAIL_HOST:smtp.qq.com}
+    port: ${MAIL_PORT:465}
+    username: ${MAIL_USERNAME:}
+    # 邮箱授权码（非登录密码），在邮箱设置 → 账号 → SMTP 服务里开启并获取
+    password: ${MAIL_PASSWORD:}
+    default-encoding: UTF-8
+    properties:
+      mail:
+        smtp:
+          auth: true
+          # 465 为纯 SSL 端口：开启 ssl、关闭 starttls，二者不可同时启用
+          ssl:
+            enable: true
+            trust: smtp.qq.com
+          socketFactory:
+            port: 465
+            class: javax.net.ssl.SSLSocketFactory
+          starttls:
+            enable: false
+  # 发件人地址，必须与 username 一致，否则 QQ 会拒绝 MAIL FROM（503）
+  mail-sender: ${MAIL_SENDER:}
+
+mybatis-plus:
+  #  mapper-locations: classpath:com/zzl/${spring.application.name}/mapper/xml/*.xml
+  #实体类别名配置
+  type-aliases-package: com.zzl.${spring.application.name}.model.entity
+  #  #日志配置（走 slf4j+logback，与 logging.file 统一落盘）
+  configuration:
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+
+logging:
+  level:
+    root: INFO
+    com.zzl: DEBUG
+  pattern:
+    console: "%clr(%d{yyyy-MM-dd HH:mm:ss.SSS}){faint} %highlight(%-5level) %clr([%thread]){cyan} %clr(%logger{36}){magenta} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"
+  file:
+    name: logs/${spring.application.name}.log
+    logback:
+      rollingpolicy:
+        max-file-size: 10MB        # 单个文件达到此大小即滚动
+        max-history: 30            # 保留最近 30 天的历史日志
+        total-size-cap: 1GB        # 所有归档日志的总大小上限
+        clean-history-on-start: false
+        file-name-pattern: ${LOG_FILE}.%d{yyyy-MM-dd}.%i.gz  # 归档文件命名格式
+
+
+sa-token:
+  # token 名称（同时也是 cookie 名称）
+  token-name: Authorization
+  token-prefix: Bearer
+  # token 有效期（单位：秒） 默认30天，-1 代表永久有效
+  timeout: -1
+  # token 最低活跃频率（单位：秒），如果 token 超过此时间没有访问系统就会被冻结，默认-1 代表不限制，永不冻结
+  active-timeout: -1
+  # 是否允许同一账号多地同时登录 （为 true 时允许一起登录, 为 false 时新登录挤掉旧登录）
+  is-concurrent: true
+  # 账号最大登录数量
+  max-login-count: 2
+  # 在多人登录同一账号时，是否共用一个 token
+  is-share: true
+  # token 风格（默认可取值：uuid、simple-uuid、random-32、random-64、random-128、tik）
+  token-style: simple-uuid
+  # 是否输出操作日志
+  is-log: true
+
+
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.zzl</groupId>
+        <artifactId>zzl-cloud</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>service-gateway</artifactId>
+    <name>service-gateway</name>
+    <description>API 网关</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.zzl</groupId>
+            <artifactId>common-base</artifactId>
+            <version>${project.version}</version>
+            <exclusions>
+                <!-- Gateway 只「聚合」下游文档，自己「不生成」OpenAPI 文档 -->
+                <exclusion>
+                    <groupId>com.baizhukui</groupId>
+                    <artifactId>knife4j-openapi3-boot4-spring-boot-starter</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-gateway-server-webflux</artifactId>
+        </dependency>
+
+        <!-- 负载均衡，用于 lb:// 路由 -->
+<!--        <dependency>-->
+<!--            <groupId>org.springframework.cloud</groupId>-->
+<!--            <artifactId>spring-cloud-starter-loadbalancer</artifactId>-->
+<!--        </dependency>-->
+
+        <!-- knife4j 网关聚合（路由 + 汇聚下游文档），Boot 4 / SCG 5.x 专用坐标 -->
+        <dependency>
+            <groupId>com.baizhukui</groupId>
+            <artifactId>knife4j-gateway-boot4-spring-boot-starter</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>${project.artifactId}</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

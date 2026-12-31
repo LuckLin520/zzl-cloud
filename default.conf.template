@@ -1,0 +1,19 @@
+server {
+    listen 80;
+    server_name __API_DOMAIN__;
+    location = /doc.html {
+        return 404;
+    }
+    location / {
+        proxy_pass http://zzl-gateway:888/;
+    }
+}
+server {
+    listen 80;
+    server_name __GEO_DOMAIN__;
+    location / {
+        root /etc/nginx/web/geo-portal;
+        index  index.html;
+        try_files $uri $uri/ $uri.html /index.html;
+    }
+}

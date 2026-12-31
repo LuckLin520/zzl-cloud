@@ -1,0 +1,69 @@
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${DB_HOST:mysql}:${DB_PORT:3306}/${SOOBOO_DB_NAME:sooboo}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+    hikari:
+      minimum-idle: 3
+      maximum-pool-size: 5
+      idle-timeout: 60000
+      max-lifetime: 21600000  #6小时回收连接（避免频繁重建）
+      connection-timeout: 30000
+
+  cloud:
+    gateway:
+      server:
+        webflux: # 5.x 新增的配置前缀
+          routes:
+            - id: service-sooboo
+              uri: http://zzl-sooboo:8082
+              predicates:
+                - Path=/sooboo/**
+              filters:
+                - StripPrefix=1
+            - id: service-geo
+              uri: http://zzl-geo:8084
+              predicates:
+                - Path=/geo/**
+              filters:
+                - StripPrefix=1
+
+# knife4j网关聚合
+knife4j:
+  production: true
+  gateway:
+    enabled: false
+    strategy: manual
+    routes:
+      - name: service-sooboo
+        url: /sooboo/v3/api-docs/default
+        service-name: service-sooboo
+        context-path: /sooboo
+        order: 0
+
+logging:
+  level:
+    root: INFO
+    com.zzl: INFO
+  pattern:
+    console: "%clr(%d{yyyy-MM-dd HH:mm:ss.SSS}){faint} %highlight(%-5level) %clr([%thread]){cyan} %clr(%logger{36}){magenta} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"
+  file:
+    name: logs/${spring.application.name}.log
+    logback:
+      rollingpolicy:
+        max-file-size: 10MB        # 单个文件达到此大小即滚动
+        max-history: 30            # 保留最近 30 天的历史日志
+        total-size-cap: 1GB        # 所有归档日志的总大小上限
+        clean-history-on-start: false
+        file-name-pattern: ${LOG_FILE}.%d{yyyy-MM-dd}.%i.gz  # 归档文件命名格式
+
+lin-crypto:
+  enabled: true
+  # geo 开放 API 明文 JSON，不走加解密
+  crypto-whitelist:
+    # 与 dev 一致：门户流量走加解密，开放 API（外部客户 curl）保持明文豁免
+    - /geo/ip/**
+    - /geo/division/**
+

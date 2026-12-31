@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zzl.geo.mapper.CountryMapper">
+
+    <insert id="batchInsert">
+        INSERT INTO ${table}
+            (id, name, iso2, iso3, numeric_code, phonecode, capital, currency, currency_name, currency_symbol,
+             tld, `native`, region, subregion, nationality, population, gdp, latitude, longitude, emoji, emoji_u,
+             timezones, translations, create_time, update_time)
+        VALUES
+        <foreach collection="list" item="it" separator=",">
+            (#{it.id}, #{it.name}, #{it.iso2}, #{it.iso3}, #{it.numericCode}, #{it.phonecode}, #{it.capital},
+             #{it.currency}, #{it.currencyName}, #{it.currencySymbol}, #{it.tld}, #{it.nativeName}, #{it.region},
+             #{it.subregion}, #{it.nationality}, #{it.population}, #{it.gdp}, #{it.latitude}, #{it.longitude},
+             #{it.emoji}, #{it.emojiU}, #{it.timezones}, #{it.translations}, NOW(), NOW())
+        </foreach>
+    </insert>
+
+</mapper>
